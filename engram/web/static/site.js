@@ -1,10 +1,20 @@
-// Light by default. The header's switch slides to night mode and remembers the choice.
+// Light or dark, like the device, until the header's switch is used.
 // Same behaviour as DevSwarm's dashboard, so the two products feel like one family.
 (function () {
   var root = document.documentElement;
-  try {
-    if (localStorage.getItem("theme") === "dark") root.dataset.theme = "dark";
-  } catch (error) {}
+  // The theme follows the device until the visitor uses the switch, then their choice is remembered.
+  var system = window.matchMedia("(prefers-color-scheme: dark)");
+  function chosenTheme() {
+    try { return localStorage.getItem("theme"); } catch (error) { return null; }
+  }
+  function applyTheme() {
+    if ((chosenTheme() || (system.matches ? "dark" : "light")) === "dark") root.dataset.theme = "dark";
+    else delete root.dataset.theme;
+  }
+  applyTheme();
+  system.addEventListener("change", function () {
+    if (!chosenTheme()) { applyTheme(); showTheme(); }
+  });
 
   function showTheme() {
     var toggle = document.querySelector(".theme-switch");
@@ -32,6 +42,55 @@
   });
 
   document.addEventListener("DOMContentLoaded", showTheme);
+})();
+
+// The sidebar: narrow or wide on a computer (remembered), a drawer on a phone.
+(function () {
+  var root = document.documentElement;
+  var phone = window.matchMedia("(max-width: 760px)");
+  root.classList.add("js");
+  try { if (localStorage.getItem("sidebar") === "collapsed") root.dataset.sidebar = "collapsed"; } catch (error) {}
+
+  function describe() {
+    var toggle = document.querySelector(".sidebar-toggle");
+    var open = phone.matches ? root.dataset.drawer === "open" : root.dataset.sidebar !== "collapsed";
+    if (toggle) toggle.setAttribute("aria-expanded", String(open));
+  }
+  function closeDrawer() {
+    delete root.dataset.drawer;
+    describe();
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest(".sidebar-toggle")) {
+      if (phone.matches) {
+        if (root.dataset.drawer === "open") delete root.dataset.drawer;
+        else root.dataset.drawer = "open";
+      } else {
+        var collapse = root.dataset.sidebar !== "collapsed";
+        if (collapse) root.dataset.sidebar = "collapsed";
+        else delete root.dataset.sidebar;
+        try { localStorage.setItem("sidebar", collapse ? "collapsed" : "open"); } catch (error) {}
+      }
+      describe();
+    } else if (event.target.closest(".scrim, .sidebar a")) {
+      closeDrawer();
+    }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && root.dataset.drawer === "open") {
+      closeDrawer();
+      document.querySelector(".sidebar-toggle").focus();
+    }
+    // The panel scrolls, not the page: scrolling keys go to it until something else has focus.
+    if (document.activeElement === document.body && /^(PageDown|PageUp|Home|End|ArrowDown|ArrowUp| )$/.test(event.key)) {
+      var main = document.querySelector("main");
+      if (main) main.focus({ preventScroll: true });
+    }
+  });
+  window.addEventListener("pageshow", closeDrawer);
+  phone.addEventListener("change", closeDrawer);
+  document.addEventListener("DOMContentLoaded", describe);
 })();
 
 // Upload drop zone: shows the chosen file's name and highlights while a file is dragged over.

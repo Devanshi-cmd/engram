@@ -383,8 +383,8 @@ def test_the_how_it_works_page_walks_through_every_step(settings: Settings) -> N
     page = web(settings).get("/how-it-works")
     assert page.status_code == 200
     for step in ("Listen", "Watch", "Read", "Write", "Check", "Course"):
-        assert f'<span class="hiw-node-label">{step}</span>' in page.text
-    assert page.text.count('class="hiw-caption') == page.text.count('class="hiw-dot')
+        assert f'<span class="wt-node-label">{step}</span>' in page.text
+    assert page.text.count('class="wt-step') - 1 == page.text.count('class="wt-dot"') == 9
     assert 'href="/how-it-works"' in web(settings).get("/").text  # linked from every page
 
 

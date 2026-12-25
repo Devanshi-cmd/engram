@@ -1,101 +1,170 @@
 {% extends "base.html" %}
 {% block title %}How it works? · Engram{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="/static/walkthrough.css?v={{ version }}-5">
+  <link rel="stylesheet" href="/static/walkthrough-engram.css?v={{ version }}-5">
+  <script src="/static/walkthrough.js?v={{ version }}-5" defer></script>
+{% endblock %}
 {% block content %}
-{#- The walkthrough is DevSwarm's (theme.css .hiw-*): seven steps on a rail, one caption at a time.
-    Each caption's data-* attributes set the stage's state; site.js only picks the step. -#}
+{#- Each step is a finished scene. data-do says which agent puts a piece there and how (see walkthrough.js). -#}
 {% set nodes = [
-  ("video", "Lecture", "your video", '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>'),
-  ("listen", "Listen", "words, timed", '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'),
-  ("watch", "Watch", "board changes", '<rect x="8" y="8" width="13" height="10" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h11"/>'),
-  ("read", "Read", "every frame", '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
-  ("write", "Write", "the course", '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
-  ("check", "Check", "every answer", '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path class="hiw-check-idle" d="M9 12h6"/><path class="hiw-check-fail" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/><path class="hiw-check-pass" d="M8.5 12l2.5 2.5 4.5-5"/>'),
-  ("course", "Course", "ready to study", '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'),
+  ("Lecture", '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>'),
+  ("Listen", '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'),
+  ("Watch", '<rect x="8" y="8" width="13" height="10" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h11"/>'),
+  ("Read", '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  ("Write", '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  ("Check", '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  ("Course", '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'),
 ] %}
-{% set steps = [
-  ({"at": 0}, "You upload a lecture", "A video file or a YouTube link, up to two hours. Your access code is checked before a single byte is sent, then the video goes straight to storage."),
-  ({"at": 1, "locked": "on"}, "It listens", "ElevenLabs Scribe turns the talk into words, each with its exact time, and tells the lecturer apart from students asking questions."),
-  ({"at": 2, "locked": "on"}, "It watches the board", "Frames are compared every two seconds, and one is kept each time the board changes, from the view where the lecturer blocks the least. A 78-minute lecture becomes about 120 frames."),
-  ({"at": 3, "locked": "on"}, "A fast model reads every frame", "Claude Haiku reads each board and slide, with the words spoken at that moment as a hint. Handwritten maths comes back as LaTeX, for about 15 cents an hour of lecture."),
-  ({"at": 4, "locked": "on"}, "A strong model writes the course", "Claude Opus works from a compact text timeline, not thousands of images, and writes chapters, notes, diagrams, flashcards and a quiz. Every item points to a moment in the lecture."),
-  ({"at": 4, "locked": "on", "loop": "on"}, "When a reading looks wrong, it looks for itself", "Frames flagged as unclear go back to Opus as images. In Stanford's CS229 it opened 41 frames and corrected 20 readings."),
-  ({"at": 5, "locked": "on", "check": "fail"}, "A second model checks every answer", "Haiku checks each flashcard and quiz answer against what was said and written. Anything it can't find in the lecture is removed: it caught all 30 planted wrong answers."),
-  ({"at": 5, "locked": "on", "check": "pass"}, "What's left is grounded", "Real items pass: all 86 flashcards and questions from two lectures were kept."),
-  ({"at": 6, "locked": "on", "check": "pass", "done": "on"}, "Your course is ready", "Notes, diagrams, flashcards, a quiz and a narrated summary video. Click any item to jump to that moment in the lecture."),
-] %}
-<section class="card hiw" id="how-it-works" aria-labelledby="hiw-title">
-  <div class="hiw-intro hiw-reveal">
-    <p class="home-hero-eyebrow">Under the hood</p>
-    <h1 id="hiw-title">How it works?</h1>
-    <p class="hiw-lead">Engram listens to a lecture and watches its board at the same time, then lines the two up. Here is one lecture from upload to course.</p>
+{% macro step(n, at, title, text, tone="") %}
+<li class="wt-step{% if n == 1 %} is-current{% endif %}" data-at="{{ at }}" data-locked="{{ 'off' if n == 1 else 'on' }}"{% if tone %} data-tone="{{ tone }}"{% endif %}>
+  <div class="wt-caption"><small>Step {{ n }} of 9</small><h2>{{ title }}</h2><p>{{ text }}</p></div>
+  <div class="wt-scene" aria-hidden="true">{{ caller() }}</div>
+</li>
+{% endmacro %}
+{#- "theta-0 + theta-1 x" in a hurry: the bars inside the thetas are nearly missing. -#}
+{% macro scrawl() %}<path d="M27 24c-9 1-15 13-13 25 2 10 11 13 18 6 8-9 8-30-5-31M45 59c-4 1-5 9-1 11 5 1 6-10 1-11M70 45l21-3M81 33l-2 22M122 21c-10 0-16 14-14 27 2 9 12 11 18 3 7-10 7-29-4-30M141 56l3-3 0 18M165 34c6 0 9 23 17 24M184 33c-7 4-13 21-22 26"/>{% endmacro %}
+<section class="wt" id="how-it-works" aria-labelledby="wt-title" data-agents="you:You,listener:Listener,watcher:Watcher,reader:Reader,writer:Writer,checker:Checker">
+  <div class="wt-intro">
+    <h1 id="wt-title">How it works</h1>
+    <p>Engram listens to a lecture and watches its board at the same time, then lines the two up. Follow one small example from upload to course.</p>
   </div>
 
-  <div class="hiw-stage hiw-reveal" data-at="0" aria-hidden="true">
-    <div class="hiw-sandbox">
-      <span class="hiw-sandbox-label">
-        <svg viewBox="0 0 24 24"><path d="M4 7a8 3 0 0 0 16 0 8 3 0 0 0-16 0v10a8 3 0 0 0 16 0V7M4 12a8 3 0 0 0 16 0"/></svg>
-        <span>Every step saved<span class="hiw-sandbox-more">: nothing runs twice</span></span>
-      </span>
-    </div>
-    <div class="hiw-loop"><span>Opus opens the frame</span></div>
-    <div class="hiw-rail"><span class="hiw-rail-fill"></span></div>
-    <span class="hiw-token"></span>
-    {% for key, label, sub, svg in nodes %}
-    <div class="hiw-node hiw-step-{{ key }}{% if loop.first %} is-active{% endif %}" data-node="{{ loop.index0 }}">
-      <span class="agent-tile hiw-tile-{{ key }}"><svg viewBox="0 0 24 24">{{ svg | safe }}</svg></span>
-      <span class="hiw-node-text">
-        <span class="hiw-node-label">{{ label }}</span>
-        <span class="hiw-node-sub">{{ sub }}</span>
-      </span>
-      {% if key in ("listen", "read", "write", "check") %}<span class="hiw-working"><i></i><i></i><i></i></span>{% endif %}
-    </div>
+  <div class="wt-route">
+    <span class="wt-rail"></span><span class="wt-rail-fill"></span><span class="wt-token"></span>
+    {% for label, svg in nodes %}
+    <button class="wt-node{% if loop.first %} is-active{% endif %}" type="button"><span class="wt-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ svg | safe }}</svg></span><span class="wt-node-label">{{ label }}</span></button>
     {% endfor %}
   </div>
 
-  <div class="hiw-panel hiw-reveal">
-    <ol class="hiw-captions">
-      {% for data, title, text in steps %}
-      <li class="hiw-caption{% if loop.first %} is-current{% endif %}"{% for name, value in data.items() %} data-{{ name }}="{{ value }}"{% endfor %}>
-        <span class="hiw-step-number">Step {{ loop.index }} of {{ steps | length }}</span>
-        <h3>{{ title }}</h3>
-        <p>{{ text }}</p>
-      </li>
-      {% endfor %}
-    </ol>
-    <div class="hiw-controls">
-      <button class="hiw-play" type="button" aria-pressed="false" aria-label="Pause the walkthrough">
-        <svg class="hiw-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
-        <svg class="hiw-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
-      </button>
-      <div class="hiw-dots">
-        {% for data, title, text in steps %}
-        <button class="hiw-dot{% if loop.first %} is-current{% endif %}" type="button" aria-label="Step {{ loop.index }}: {{ title }}"></button>
-        {% endfor %}
+  <div class="wt-stage">
+    <span class="wt-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a8 3 0 0 0 16 0 8 3 0 0 0-16 0v10a8 3 0 0 0 16 0V7M4 12a8 3 0 0 0 16 0"/></svg>Every step saved</span>
+    <ol class="wt-steps">
+      {% call step(1, 0, "You upload a lecture", "A video file or a YouTube link, up to two hours. Your access code is checked before a single byte is sent, then the video goes straight to storage.") %}
+      <div class="wt-win"><div class="wt-bar"><span>linear-regression.mp4</span><span>your video</span></div><div class="wt-body">
+        <div class="wt-board">y = w x + b<small>12:40</small></div>
+        <span class="wt-btn" data-do="you press" data-say="uploading">Build the course</span>
+        <div class="wt-load" data-do="+ show" data-ms="1100"><i></i></div>
+        <span class="wt-note" data-do="+ show">Uploaded</span></div></div>
+      {% endcall %}
+
+      {% call step(2, 1, "It listens", "Speech becomes words, each with its exact time, and the lecturer is told apart from students asking questions. ElevenLabs Scribe does this part.") %}
+      <div class="wt-win"><div class="wt-bar"><span>Sound</span></div><div class="wt-body"><div class="wt-wave" data-do="listener scan" data-say="listening">{% for i in range(44) %}<i></i>{% endfor %}</div></div></div>
+      <div class="wt-win"><div class="wt-bar"><span>Words, with times</span></div><div class="wt-body">
+        <span class="wt-line"><time>12:41</time><span data-do="listener type" data-say="writing it down">Lecturer: So w is the slope of our line.</span></span>
+        <span class="wt-line"><time>12:46</time><span data-do="listener type">Student: And what does b do?</span></span>
+        <span class="wt-line"><time>12:48</time><span data-do="listener type">Lecturer: It moves the line up or down.</span></span></div></div>
+      {% endcall %}
+
+      {% call step(3, 2, "It watches the board", "Frames are compared every two seconds, and one is kept each time the board changes, from the view where the lecturer blocks the least. A 78-minute lecture becomes about 120 frames.") %}
+      <div class="wt-strip">
+        <div class="wt-frame"><div class="wt-board wt-mini" data-do="watcher draw" data-say="new: keep it">y = w x</div><span data-do="+ show">Kept</span></div>
+        <div class="wt-frame wt-same"><div class="wt-board wt-mini">y = w x</div><span data-do="watcher show" data-say="same as before">No change</span></div>
+        <div class="wt-frame"><div class="wt-board wt-mini" data-do="watcher draw" data-say="changed: keep it">y = w x + b</div><span data-do="+ show">Kept</span></div>
+        <div class="wt-frame wt-same"><div class="wt-board wt-mini">y = w x + b</div><span data-do="watcher show" data-say="same as before">No change</span></div>
+        <div class="wt-frame wt-same"><div class="wt-board wt-mini">y = w x + b</div><span data-do="watcher show">No change</span></div>
+        <div class="wt-frame"><div class="wt-board wt-mini" data-do="watcher draw" data-say="changed: keep it">w = 2<br>b = 1</div><span data-do="+ show">Kept</span></div></div>
+      {% endcall %}
+
+      {% call step(4, 3, "A fast model reads every frame", "Claude Haiku goes through the kept frames one by one, with the words spoken at that moment as a hint. Handwritten maths comes back as neat formulas, for about 15 cents an hour of lecture. Anything it can't make out is marked.") %}
+      <div class="en-grid">
+        <div class="en-frame" data-do="reader read" data-say="reading each frame" data-time="420"><div class="wt-board wt-mini">y = w x</div><span class="en-out">y = wx</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">y = w x + b</div><span class="en-out">y = wx + b</span></div>
+        <div class="en-frame" data-do="reader read" data-say="next, next, next"><div class="wt-board wt-mini">w = 2, b = 1</div><span class="en-out">w=2, b=1</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">e = y − ŷ</div><span class="en-out">e = y − ŷ</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">J = ½ Σ e²</div><span class="en-out">J = ½Σe²</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">α = 0.1</div><span class="en-out">α = 0.1</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">w ← w − α g</div><span class="en-out">w ← w − αg</span></div>
+        <div class="en-frame en-odd" data-do="reader read" data-say="can't make this one out" data-time="700" data-ms="450"><div class="wt-board wt-mini"><svg class="en-scrawl" viewBox="0 0 200 80">{{ scrawl() }}</svg></div><span class="en-out">not sure</span></div>
+        <div class="en-frame" data-do="reader read" data-say="moving on"><div class="wt-board wt-mini">x₀ = 1</div><span class="en-out">x₀ = 1</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">h = θᵀx</div><span class="en-out">h = θᵀx</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">min J(θ)</div><span class="en-out">min J(θ)</span></div>
+        <div class="en-frame" data-do="reader read"><div class="wt-board wt-mini">repeat until done</div><span class="en-out">repeat …</span></div>
       </div>
-    </div>
+      <div class="wt-chips"><span class="wt-chip" data-do="reader show" data-say="done">11 read</span><span class="wt-chip wt-bad" data-do="reader show" data-say="this one needs help">1 not sure</span></div>
+      {% endcall %}
+
+      {% call step(5, 4, "A strong model writes the course", "Claude Opus works from a compact text timeline, not thousands of images. It writes the notes, makes flashcards and designs a quiz, and every item points to a moment in the lecture.") %}
+      <div class="en-desk">
+        <div class="en-part"><span class="en-label">Notes</span><div class="en-book">
+          <div class="en-page en-right"><span data-do="writer type" data-say="writing the notes">w sets how steep the line is.</span><br><span data-do="writer type">b moves it up or down.</span></div>
+          <div class="en-cover"><div class="en-page"><strong>Fitting a line</strong><br>y = wx + b<br>said at 12:41</div><div class="en-front">Notes<small>Chapter 3</small></div></div>
+          <span class="en-latch" data-do="writer flip" data-say="notes done"></span>
+        </div></div>
+        <div class="en-part"><span class="en-label">Flash cards</span><div class="en-card">
+          <div class="en-flip"><div class="en-face"><small>Front</small><span data-do="writer type" data-say="making a flashcard">What does b do?</span></div>
+          <div class="en-face en-back"><small>Back</small><span data-do="writer type" data-say="writing the answer" data-after=".en-card .en-latch">It moves the line up or down.</span></div></div>
+          <span class="en-latch" data-do="writer flip" data-say="now the back"></span>
+        </div></div>
+        <div class="en-quiz">
+          <div class="en-info" data-do="writer show" data-say="now a quiz"><strong>Question 1</strong><span>Not yet answered</span><span>Marked out of 1.00</span></div>
+          <div class="en-ask" data-do="writer show" data-say="now a quiz"><strong data-do="writer type" data-say="designing a quiz">If w is 0, what does the line look like?</strong>
+            <span class="en-opt" data-do="writer show" data-say="adding the choices"><span class="en-radio en-empty"></span>a. It gets steeper</span>
+            <span class="en-opt" data-do="writer show"><span class="en-radio" data-do="writer tick" data-say="marking the right answer" data-after=".en-opt:last-child"></span>b. It is flat<span class="en-right-answer">Right answer</span></span>
+            <span class="en-opt" data-do="writer show"><span class="en-radio en-empty"></span>c. It disappears</span></div>
+        </div>
+      </div>
+      {% endcall %}
+
+      {% call step(6, 4, "Too messy? The strong model looks for itself", "When the fast model can't make out the handwriting, the frame goes on a list. Claude Opus opens that picture, then checks what the lecturer was saying at that moment. In Stanford's CS229 it opened 41 frames and corrected 20 readings.") %}
+      <div class="wt-pair en-pair">
+        <div class="wt-board en-messy" data-do="reader scan" data-say="this is messy"><svg class="en-scrawl" viewBox="0 0 200 80">{{ scrawl() }}<path class="en-mark" data-do="writer show" data-say="look, faint bars" data-ms="500" data-after=".en-look" d="M16 42l19-3M109 39l18-3"/></svg><span class="en-zoom" data-do="writer scan" data-say="looking closely" data-after=".en-look"></span><small>31:12</small></div>
+        <div class="wt-win"><div class="wt-bar"><span>Fast model's guess</span><span class="wt-bad" data-do="+ show">Not sure</span></div><div class="wt-body"><span class="en-guess" data-do="reader type" data-say="is it a zero?">0₀ + 0₁x ?</span><span class="wt-note" data-do="reader type" data-say="I can't tell">Zeros? Letters? Too messy.</span></div></div>
+      </div>
+      <div class="en-clues">
+      <div class="wt-win"><div class="wt-bar"><span>For the strong model</span></div><div class="wt-body"><div class="en-list">
+        <div class="en-slot en-this" data-do="reader show" data-say="adding it to the list"><svg class="en-scrawl" viewBox="0 0 200 80">{{ scrawl() }}</svg>31:12<span class="en-look" data-do="writer press" data-say="opening 31:12"></span></div>
+        <div class="en-slot"><svg class="en-scrawl" viewBox="0 0 200 80"><path d="M20 50c20-40 30 30 50-5s30 30 50 0 30 20 55-10"/></svg>38:05</div>
+        <div class="en-slot"><svg class="en-scrawl" viewBox="0 0 200 80"><path d="M25 25l25 35M50 25L22 60M75 45h30M130 25c-20 10-10 40 10 30s10-40-10-30"/></svg>44:50</div>
+      </div></div></div>
+      <div class="wt-win"><div class="wt-bar"><span>Transcript, 31:08 to 31:16</span></div><div class="wt-body en-said" data-do="writer scan" data-say="what was said here?" data-after=".en-mark"><span>“So our guess for the price is <b class="en-heard" data-do="writer show" data-say="theta! that settles it" data-ms="500" data-after=".en-said">theta zero plus theta one</b> times x.”</span></div></div>
+      </div>
+      <div class="wt-win"><div class="wt-bar"><span>Strong model's answer</span></div><div class="wt-body"><span data-do="writer type" data-say="so these are thetas" class="en-why" data-after=".en-heard">The picture has faint bars, and the lecturer says “theta”.</span><strong class="en-fixed wt-good" data-do="writer type" data-say="correcting it" data-after=".en-why">θ₀ + θ₁x</strong></div></div>
+      {% endcall %}
+
+      {% call step(7, 5, "A second model checks every answer", "Haiku checks each flashcard and quiz answer against what was said and written. Anything it can't find in the lecture is removed: it caught all 30 planted wrong answers.", "bad") %}
+      <div class="wt-win"><div class="wt-bar"><span>Is it in the lecture?</span></div><div class="wt-body">
+        <span class="wt-line"><span class="wt-tick" data-do="checker tick" data-say="said at 12:41"></span><span>The slope w sets how steep the line is</span></span>
+        <span class="wt-line"><span class="wt-tick" data-do="checker tick" data-say="said at 12:48"></span><span>b moves the line up or down</span></span>
+        <span class="wt-cross" data-do="checker drop" data-say="can't find this one">b is always positive</span></div></div>
+      <span class="wt-result is-bad" data-do="checker show" data-say="removed">1 answer removed</span>
+      {% endcall %}
+
+      {% call step(8, 5, "What's left can be trusted", "Checking must not throw away good work either. All 86 real flashcards and questions from two lectures were kept.", "good") %}
+      <div class="wt-win"><div class="wt-bar"><span>Backed by the lecture</span></div><div class="wt-body">
+        <span class="wt-line"><time data-do="checker press" data-say="opening the moment">12:41</time><span>The slope w sets how steep the line is</span></span>
+        <span class="wt-line"><time data-do="checker press">12:48</time><span>b moves the line up or down</span></span></div></div>
+      <span class="wt-result" data-do="checker show" data-say="all good">Every answer has its moment</span>
+      {% endcall %}
+
+      {% call step(9, 6, "Your course is ready", "A book of notes, a deck of flashcards, a quiz, diagrams and a narrated summary video. Click any item to jump to that moment in the lecture.", "good") %}
+      <div class="en-shelf">
+        <div class="en-item" data-do="writer show" data-say="your notes" data-ms="350"><div class="en-art en-mb"><i></i><i></i><i></i><i></i></div>Notes</div>
+        <div class="en-item" data-do="writer show" data-say="your flashcards" data-ms="350"><div class="en-art en-dk"><i></i><i></i><i></i><i></i></div>Flashcards</div>
+        <div class="en-item" data-do="checker show" data-say="quiz, checked" data-ms="350"><div class="en-art en-qz"><i></i><i></i><i></i></div>Quiz</div>
+        <div class="en-item" data-do="writer show" data-say="your diagrams" data-ms="350"><svg viewBox="0 0 74 66"><path d="M37 20v10M37 30H15v14M37 30h22v14"/><rect x="24" y="6" width="26" height="15" rx="4"/><rect x="3" y="44" width="25" height="15" rx="4"/><rect x="46" y="44" width="25" height="15" rx="4"/></svg>Diagrams</div>
+        <div class="en-item" data-do="listener show" data-say="your summary video" data-ms="350"><div class="en-art en-tv"><i></i></div>Summary video</div>
+      </div>
+      <div class="wt-win en-jump"><div class="wt-board wt-mini">y = w x + b</div><div class="wt-body">
+        <span class="wt-line" data-do="you press" data-say="show me where"><time>12:41</time><span>w sets how steep the line is</span></span>
+        <div class="wt-seek" data-do="+ show" data-ms="700"><i></i></div>
+        <span class="wt-note" data-do="+ show">The lecture jumps to 12:41</span></div></div>
+      {% endcall %}
+    </ol>
   </div>
 
-  <ul class="hiw-rules">
-    <li class="hiw-rule hiw-reveal">
-      <span class="hiw-rule-icon hiw-rule-boss"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg></span>
-      <h3>Cheap eyes, expensive brain</h3>
-      <p>A fast model reads every frame. The strongest model only thinks, and opens an image only when it needs one.</p>
-    </li>
-    <li class="hiw-rule hiw-reveal">
-      <span class="hiw-rule-icon hiw-rule-lock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path class="hiw-shackle" d="M12 8v4l2.5 2.5"/></svg></span>
-      <h3>Everything has a timestamp</h3>
-      <p>Each note, card and question quotes the lecture or points to a frame. Plain code turns that into a moment you can click.</p>
-    </li>
-    <li class="hiw-rule hiw-reveal">
-      <span class="hiw-rule-icon hiw-rule-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      <h3>Checked, not trusted</h3>
-      <p>A second model tests every answer against the lecture, and anything it can't find there is removed.</p>
-    </li>
-    <li class="hiw-rule hiw-reveal">
-      <span class="hiw-rule-icon hiw-rule-stop"><svg viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4"/></svg></span>
-      <h3>Measured on real lectures</h3>
-      <p>On a person's answer key, Engram caught 22 of 23 board changes in Stanford's CS229, and 5 of 5 in MIT 18.06.</p>
-    </li>
+  <div class="wt-controls">
+    <button class="wt-key wt-back" type="button" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="wt-key wt-play" type="button" aria-label="Pause the walkthrough"><svg class="wt-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="wt-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+    <button class="wt-key wt-next" type="button" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="wt-dots">{% for i in range(1, 10) %}<button class="wt-dot" type="button" aria-label="Go to step {{ i }}"><i></i></button>{% endfor %}</div>
+  </div>
+
+  <ul class="wt-rules">
+    <li><h3>Cheap eyes, expensive brain</h3><p>A fast model reads every frame. The strongest model only thinks, and opens an image only when it needs one.</p></li>
+    <li><h3>Everything has a timestamp</h3><p>Each note, card and question quotes the lecture or points to a frame. Plain code turns that into a moment you can click.</p></li>
+    <li><h3>Checked, not trusted</h3><p>A second model tests every answer against the lecture, and anything it can't find there is removed.</p></li>
+    <li><h3>Measured on real lectures</h3><p>On a person's answer key, Engram caught 22 of 23 board changes in Stanford's CS229, and 5 of 5 in MIT 18.06.</p></li>
   </ul>
 </section>
 {% endblock %}

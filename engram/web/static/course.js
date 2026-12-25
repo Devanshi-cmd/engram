@@ -80,7 +80,7 @@
     if (theme !== mermaidTheme) {
       window.mermaid.initialize({
         startOnLoad: false, securityLevel: "strict", theme: theme,
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif",
+        fontFamily: "'Inter Variable', system-ui, sans-serif",
       });
       if (mermaidTheme !== null) {
         $$(".diagram[data-drawn]").forEach(function (figure) { figure.removeAttribute("data-drawn"); });
@@ -111,7 +111,7 @@
     var playing = player.play();
     if (playing && playing.catch) playing.catch(function () {});
     var box = player.getBoundingClientRect();
-    if (box.bottom < 60 || box.top > window.innerHeight - 60) {
+    if (box.bottom < 100 || box.top > window.innerHeight - 60) {
       player.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
