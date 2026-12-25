@@ -422,6 +422,7 @@ pre { margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
 .home-hero-lead { margin: 0; color: var(--muted); font-size: 19px; line-height: 1.45; }
 .home-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .home-form-row { display: flex; gap: 10px; }
+.ask-code { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .home-form-row .field { flex: 1; }
 .home-form button svg { width: 16px; height: 16px; margin-left: 8px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .input-icon { position: relative; }
